@@ -1,0 +1,211 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ActivationKey {
+  id          String    @id @default(uuid())
+  code        String    @unique
+  status      KeyStatus @default(ACTIVE)
+  activatedAt DateTime?
+  expiresAt   DateTime?
+
+  createdBy String?
+  user      User?   @relation("CreatedActivationKeys", fields: [createdBy], references: [id], onDelete: SetNull)
+
+  activatedById String?
+  activatedBy   User?   @relation("UserActivatedKeys", fields: [activatedById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([createdAt])
+  @@index([createdBy])
+  @@index([activatedById])
+  @@map("activation_keys")
+}
+
+model Device {
+  id           String        @id @default(uuid())
+  fingerprint  String        @unique
+  userId       String?
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  isActive     Boolean       @default(true)
+  lastActiveAt DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+  analysisLogs AnalysisLog[]
+
+  @@index([userId])
+  @@map("devices")
+}
+
+model AnalysisLog {
+  id       String @id @default(uuid())
+  deviceId String
+  device   Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  // Nouveau : compte propriétaire de l'analyse
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  analysisType AnalysisType
+  riskLevel    RiskLevel
+  confidence   ConfidenceLevel
+  createdAt    DateTime        @default(now())
+  history      History?
+  durationMs   Int?
+
+  @@index([deviceId])
+  @@index([userId, createdAt])
+  @@index([analysisType, createdAt])
+  @@index([riskLevel, createdAt])
+  @@index([createdAt])
+  @@map("analysis_logs")
+}
+
+model User {
+  id String @id @default(uuid())
+
+  name String?
+
+  email String? @unique
+  phone String? @unique
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userRole UserRole @default(USER)
+
+  activationKeys ActivationKey[] @relation("CreatedActivationKeys")
+  activatedKeys  ActivationKey[] @relation("UserActivatedKeys")
+
+  identities   AuthIdentity[]
+  sessions     UserSession[]
+  analysisLogs AnalysisLog[]
+  devices      Device[]
+
+  @@map("users")
+}
+
+model AuthIdentity {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  provider     AuthProvider
+  providerId   String
+  passwordHash String?
+
+  resetPasswordToken   String?   @unique
+  resetPasswordExpires DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("auth_identities")
+}
+
+model UserSession {
+  id     String @id @default(uuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  refreshTokenHash String
+  expiresAt        DateTime
+  revokedAt        DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+model History {
+  id String @id @default(uuid())
+
+  analysisLogId String      @unique
+  analysisLog   AnalysisLog @relation(fields: [analysisLogId], references: [id], onDelete: Cascade)
+
+  result Json
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("history")
+}
+
+model ActivityLog {
+  id          String       @id @default(uuid())
+  title       String
+  type        ActivityType
+  description String
+  createdAt   DateTime     @default(now())
+
+  @@index([type])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
+
+// Enums
+enum KeyStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  REVOKED
+}
+
+enum AnalysisType {
+  IMAGE
+  LINK
+  MESSAGE
+  PAY_CHECK
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ConfidenceLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum UserRole {
+  USER
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum AuthProvider {
+  PASSWORD
+  GOOGLE
+  APPLE
+  PHONE
+  FACEBOOK
+}
+
+enum ActivityType {
+  KEY_GENERATED
+  KEY_ACTIVATED
+  ANALYSIS
+}
