@@ -12,7 +12,7 @@ import { CreateImageAnalysisDto } from './dto/create-image-analysis.dto';
 import { LinkAnalyzerService } from './link-analyzer.service';
 import { CreateLinkAnalysisDto } from './dto/create-link.dto';
 import { CreatePaymentAnalysisDto } from './dto/create-paiement.dto';
-import { Prisma } from 'generated/prisma/client';
+import { Prisma } from '@generated/prisma/client';
 import { AnalysisType } from 'src/generated/prisma/enums';
 import { ActivityService } from 'src/activity/activity.service';
 import { UsersService } from 'src/users/users.service';
