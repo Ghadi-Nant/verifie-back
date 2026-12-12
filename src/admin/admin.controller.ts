@@ -33,6 +33,7 @@ export class AdminController {
     //console.log(dto)
     return this.adminService.createActivationKey(
       request.user.id,
+      dto
     );
   }
   
@@ -41,10 +42,6 @@ export class AdminController {
     return this.adminService.findAll(query);
   }
 
-  @Get('keys/generation/:jobId') 
-  async getGenerationJobStatus( @Param('jobId') jobId: string, ) { 
-    return this.adminService.getGenerationJobStatus(jobId); 
-  }
 
   @Delete('keys/test')
   @UseGuards(JwtAuthGuard)
