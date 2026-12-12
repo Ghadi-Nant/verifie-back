@@ -6,12 +6,10 @@ import {
 } from '@nestjs/common';
 
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { KeyStatus } from 'src/generated/prisma/client';
+import { KeyStatus, Prisma } from 'src/generated/prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
-
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
-import { Prisma } from 'src/generated/prisma/client';
+import { CreateKeyDto } from './dto/create-key.dto';
+import { randomBytes } from 'crypto';
 import { ListKeysDto } from './dto/list-keys.dto';
 
 @Injectable()
@@ -19,22 +17,17 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
 
-    @InjectQueue('activation-keys')
-    private readonly activationQueue: Queue,
   ) { }
 
-  private readonly BATCH_SIZE = 10;
-  private readonly TOTAL_KEYS_TO_GENERATE = 20;
+  //private readonly BATCH_SIZE = 10;
+  private readonly DEFAULT_KEYS_TO_GENERATE  = 20;
 
   private readonly logger = new Logger(AdminService.name)
 
-  async createActivationKey(adminId: string) {
+  async createActivationKey(adminId: string, dto: CreateKeyDto) {
     const admin = await this.prisma.user.findUnique({
       where: { id: adminId },
-      select: { 
-        id: true,
-        userRole: true,
-      },
+      select: { id: true, userRole: true },
     });
 
     if (!admin || !['ADMIN', 'SUPER_ADMIN'].includes(admin.userRole)) {
@@ -43,38 +36,43 @@ export class AdminService {
       );
     }
 
-
-    const job = await this.activationQueue.add(
-      'generate-activation-keys',
-      {
-        createdBy: admin.id,
-        total: this.TOTAL_KEYS_TO_GENERATE,
-        batchSize: this.BATCH_SIZE,
-      },
-      {
-        attempts: 3,
-        backoff: {
-          type: 'exponential',
-          delay: 5000,
-        },
-        removeOnComplete: false,
-        removeOnFail: false,
-      },
-    );
+    // 🎯 LA LOGIQUE DEMANDÉE
+    let totalToGenerate = this.DEFAULT_KEYS_TO_GENERATE;
+    
+    if (dto.customAmount === true && dto.quantity && dto.quantity > 0) {
+      totalToGenerate = dto.quantity;
+    }
 
     this.logger.log(
-      `Job de génération créé : ${job.id}`,
+      `Début de génération de ${totalToGenerate} clés...`,
     );
+
+    const keysToInsert: Prisma.ActivationKeyCreateManyInput[] = [];
+
+    for (let i = 0; i < totalToGenerate; i++) {
+      const randomPart = randomBytes(4).toString('hex').toUpperCase();
+      const code = `VER-${randomPart.slice(0, 4)}-${randomPart.slice(4, 8)}-${randomPart.slice(8, 12)}`;
+
+      keysToInsert.push({
+        code,
+        status: 'ACTIVE',
+        createdBy: admin.id,
+      });
+    }
+
+    await this.prisma.activationKey.createMany({
+      data: keysToInsert,
+    });
+
+    this.logger.log(`${totalToGenerate} clés générées avec succès.`);
 
     return {
       success: true,
-      jobId: job.id,
-      status: 'QUEUED',
-      total: this.TOTAL_KEYS_TO_GENERATE,
-      percentage: 0,
+      status: 'COMPLETED',
+      total: totalToGenerate,
+      message: `${totalToGenerate} clés ont été générées.`,
     };
-  };
-
+  }
   async findAll({ page = 1, pageSize = 100, search, status }: ListKeysDto) {
 
     const where: Prisma.ActivationKeyWhereInput = {
@@ -191,7 +189,7 @@ export class AdminService {
     };
   }
 
-  async getGenerationJobStatus(jobId: string) {
+  /*async getGenerationJobStatus(jobId: string) {
     const job = await this.activationQueue.getJob(jobId); 
 
     if (!job) { 
@@ -212,5 +210,5 @@ export class AdminService {
         batchSize: job.data.batchSize,  
       },
     } 
-  }
+  }*/
 }
