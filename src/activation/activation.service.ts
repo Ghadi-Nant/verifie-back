@@ -15,10 +15,10 @@ import { AdminNotificationsService } from 'src/admin-notifications/admin-notific
 
 @Injectable()
 export class ActivationService {
+  private readonly logger = new Logger(ActivationService.name);
   constructor(
     private readonly prisma: PrismaService,
     private readonly userService: UsersService,
-    private readonly logger = new Logger(ActivationService.name),
     private readonly mailerService: MailerService,
     private readonly adminNotifications: AdminNotificationsService,
   ) {}
