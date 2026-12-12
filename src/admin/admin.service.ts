@@ -4,17 +4,15 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { randomBytes } from 'crypto';
 
-import { PrismaService } from 'src/prisma/prisma.service';
-import { CreateKeyDto } from './dto/create-key.dto';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { KeyStatus } from 'src/generated/prisma/client';
+import { PrismaService } from 'src/prisma/prisma.service';
 
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { ListKeysDto } from './dto/list-keys.dto';
 import { Prisma } from 'src/generated/prisma/client';
+import { ListKeysDto } from './dto/list-keys.dto';
 
 @Injectable()
 export class AdminService {
