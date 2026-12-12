@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, Global } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -13,6 +13,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { MailerService } from './mailer.service';
 import { AdminSeedService } from './admin-seed.service';
 
+@Global()
 @Module({
   imports: [
     PrismaModule,
