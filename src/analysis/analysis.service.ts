@@ -265,6 +265,8 @@ export class AnalysisService {
       type: 'ANALYSIS',
     });
 
+    console.log("✅ ENVOI DE LA RÉPONSE AU MOBILE :", JSON.stringify(result, null, 2));
+
     return {
       success: true,
       type: 'MESSAGE',
@@ -434,6 +436,8 @@ export class AnalysisService {
       type: 'ANALYSIS',
     });
 
+    console.log("✅ ENVOI DE LA RÉPONSE AU MOBILE :", JSON.stringify(result, null, 2));
+
     return {
       success: true,
       type: 'IMAGE',
@@ -505,6 +509,8 @@ export class AnalysisService {
       description: "Analyse d'un lien.",
       type: 'ANALYSIS',
     });
+
+    console.log("✅ ENVOI DE LA RÉPONSE AU MOBILE :", JSON.stringify(result, null, 2));
 
     return {
       success: true,
@@ -581,6 +587,8 @@ export class AnalysisService {
       description: "Vérification d'un paiement.",
       type: 'ANALYSIS',
     });
+
+    console.log("✅ ENVOI DE LA RÉPONSE AU MOBILE :", JSON.stringify(result, null, 2));
 
     return {
       success: true,
