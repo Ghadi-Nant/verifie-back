@@ -36,7 +36,7 @@ export class AdminService {
       );
     }
 
-    // 🎯 LA LOGIQUE DEMANDÉE
+    // LA LOGIQUE DEMANDÉE
     let totalToGenerate = this.DEFAULT_KEYS_TO_GENERATE;
     
     if (dto.customAmount === true && dto.quantity && dto.quantity > 0) {
