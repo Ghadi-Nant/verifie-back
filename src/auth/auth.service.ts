@@ -11,6 +11,7 @@ import { MailerService } from './mailer.service';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPassword } from './dto/reset-password';
 import { REFRESH_TTL_MS, REUSE_GRACE_MS } from './auth.constants';
+import { AdminNotificationsService } from 'src/admin-notifications/admin-notifications.service';
 
 interface SafeUser {
   id: string;
@@ -49,6 +50,7 @@ export class AuthService {
     private readonly userService: UsersService,
     private readonly mailerService: MailerService,
     private readonly configService: ConfigService,
+    private readonly adminNotifications: AdminNotificationsService,
   ) {}
 
   private sha256(value: string) {
@@ -84,7 +86,31 @@ export class AuthService {
 
   async register(registerDto: RegisterDto) {
     const user = await this.userService.create(registerDto);
-    return { success: true, message: 'Compte créé avec succès.', user };
+    
+     await this.adminNotifications.createNotification(
+      'NEW_USER',
+      'Nouvel utilisateur',
+      `Un nouvel utilisateur s'est inscrit : ${user.email || user.phone}`,
+      { userId: user.id },
+    );
+
+    const { accessToken, refreshToken, sessionId } = await this.generateTokens(user.id, user.email);
+
+    await this.userSessionService.create(
+      sessionId,
+      user.id,
+      this.sha256(refreshToken),
+      new Date(Date.now() + REFRESH_TTL_MS),
+    );
+
+    return {
+      success: true,
+      message: 'Compte créé et connecté avec succès.',
+      accessToken,
+      refreshToken,
+      user: this.toPublicUser(user),
+    };
+    //return { success: true, message: 'Compte créé avec succès.', user };
   }
 
   async validateUser(email: string, password: string) {

@@ -9,6 +9,15 @@
 * 🟢 You can import this file directly.
 */
 
+export const NotificationType = {
+  NEW_USER: 'NEW_USER',
+  KEY_ACTIVATED: 'KEY_ACTIVATED',
+  KEY_EXPIRING: 'KEY_EXPIRING'
+} as const
+
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
+
+
 export const KeyStatus = {
   ACTIVE: 'ACTIVE',
   USED: 'USED',

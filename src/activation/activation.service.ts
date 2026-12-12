@@ -1,7 +1,7 @@
 import {
   BadRequestException,
   Injectable,
-  NotFoundException,
+  Logger,
 } from '@nestjs/common';
 
 import { CreateActivationDto } from './dto/create-activation.dto';
@@ -10,16 +10,21 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { UsersService } from 'src/users/users.service';
 import { Prisma } from 'src/generated/prisma/client';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { MailerService } from 'src/auth/mailer.service';
+import { AdminNotificationsService } from 'src/admin-notifications/admin-notifications.service';
 
 @Injectable()
 export class ActivationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly userService: UsersService,
+    private readonly logger = new Logger(ActivationService.name),
+    private readonly mailerService: MailerService,
+    private readonly adminNotifications: AdminNotificationsService,
   ) {}
 
   async activate(dto: CreateActivationDto, userId: string) {
-    await this.userService.validateUser(userId)
+    const user = await this.userService.validateUser(userId)
 
     const code = dto.code.trim().toUpperCase()
 
@@ -27,13 +32,13 @@ export class ActivationService {
       async (tx) => {
         await this.ensureNoActiveKey(tx, userId)
         const key = await this.findAvailableKey(tx, code);
-        const result = await this.activateKey(tx, key.id, userId);
+        const result = await this.activateKey(tx, key.id, userId, code, user);
 
        await tx.activityLog.create({
         data: {
           type: 'KEY_ACTIVATED',
           title: "Clé d'activation utilisée",
-          description: `La clé ****${code.slice(-4)} a été activée (utilisateur ${userId.slice(0, 8)}), valable jusqu'au ${result.expiresAt.toISOString()}.`,
+          description: `La clé ${code.slice(-4)} a été activée (utilisateur ${userId.slice(0, 8)}), valable jusqu'au ${result.expiresAt.toISOString()}.`,
         },
       });
 
@@ -86,7 +91,7 @@ export class ActivationService {
   }
 
   //activer la cle
-  private async activateKey(tx: Prisma.TransactionClient, keyId: string, userId: string) {
+  private async activateKey(tx: Prisma.TransactionClient, keyId: string, userId: string, code: string, user: any) {
     const now = new Date()
     const expiresAt = new Date(now);
     //expiresAt.setDate(expiresAt.getDate() + 30);
@@ -111,6 +116,13 @@ export class ActivationService {
     if(result.count !== 1) {
       throw new BadRequestException(`Cette clé vient d'être utilise, utilisez-en une autre`)
     }
+
+    await this.adminNotifications.createNotification(
+      'KEY_ACTIVATED',
+      'Clé activée',
+      `La clé ${code} a été activée par ${user.name || user.email}.`,
+      { keyId: keyId, userId: user.id },
+    );
 
     return {
       success: true,
@@ -170,30 +182,41 @@ export class ActivationService {
     };
   }
 
+
+  async triggerManualReminders() {
+    this.logger.log("Déclenchement manuel des rappels...");
     
-  // Dans ton ActivationKeyService
-  @Cron(CronExpression.EVERY_DAY_AT_9AM)
-  async sendExpirationReminders() {
-    const threeDaysFromNow = new Date();
-    threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3);
+    const now = new Date();
+    const tenMinutesFromNow = new Date(now.getTime() + 10 * 60 * 1000);
 
     const expiringKeys = await this.prisma.activationKey.findMany({
       where: {
         status: 'USED',
         expiresAt: {
-          gte: new Date(), // Pas encore expirée
-          lte: threeDaysFromNow, // Expire dans moins de 3 jours
+          gte: now,
+          lte: tenMinutesFromNow,
         },
       },
       include: { activatedBy: true },
     });
 
+    if (expiringKeys.length === 0) {
+      this.logger.log("Aucune clé n'expire dans les 10 prochaines minutes.");
+      return { success: true, sent: 0 };
+    }
+
     for (const key of expiringKeys) {
       if (key.activatedBy?.email) {
-        // Envoyer l'email via ton service d'email (Nodemailer, SendGrid, etc.)
-        console.log(`📧 Rappel envoyé à ${key.activatedBy.email}`);
+        await this.mailerService.sendExpirationReminder(
+          key.activatedBy.email,
+          key.activatedBy.name || 'Utilisateur',
+          key.code,
+        );
+        this.logger.log(`📧 Rappel envoyé à ${key.activatedBy.email}`);
       }
     }
+
+    return { success: true, sent: expiringKeys.length };
   }
     
 }

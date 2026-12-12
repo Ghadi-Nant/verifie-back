@@ -27,4 +27,9 @@ export class ActivationController {
     return this.activationService.checkStatus(deviceId);
   }
 
+  @Post('trigger-reminders')
+  async triggerReminders() {
+    return this.activationService.triggerManualReminders();
+  }
+
 }

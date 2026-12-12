@@ -79,3 +79,8 @@ export type History = Prisma.HistoryModel
  * 
  */
 export type ActivityLog = Prisma.ActivityLogModel
+/**
+ * Model AdminNotification
+ * 
+ */
+export type AdminNotification = Prisma.AdminNotificationModel

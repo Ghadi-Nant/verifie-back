@@ -163,7 +163,27 @@ model ActivityLog {
   @@map("activity_logs")
 }
 
+model AdminNotification {
+  id        String   @id @default(uuid())
+  type      NotificationType
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  metadata  Json?    // Pour stocker des infos supplémentaires (ex: userId, keyId)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+  @@map("admin_notifications")
+}
+
 // Enums
+
+enum NotificationType {
+  NEW_USER
+  KEY_ACTIVATED
+  KEY_EXPIRING
+}
+
 enum KeyStatus {
   ACTIVE
   USED

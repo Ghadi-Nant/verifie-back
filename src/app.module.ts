@@ -18,6 +18,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { ActivityModule } from './activity/activity.module';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+import { AdminNotificationsModule } from './admin-notifications/admin-notifications.module';
 
 
 @Module({
@@ -44,7 +45,7 @@ import { APP_GUARD } from '@nestjs/core';
     AnalysisModule, 
     HistoryModule, 
     AdminModule, 
-    AiModule, AuthModule, UserSessionModule, UsersModule, StatsModule, ActivityModule
+    AiModule, AuthModule, UserSessionModule, UsersModule, StatsModule, ActivityModule, AdminNotificationsModule
   ],
   controllers: [AppController],
   providers: [

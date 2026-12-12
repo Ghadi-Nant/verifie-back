@@ -47,6 +47,7 @@ export class UsersService {
       },
       select: {
         id: true,
+        name: true,
         email: true,
         phone: true,
         isActive: true,
