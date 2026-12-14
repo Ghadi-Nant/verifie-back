@@ -125,25 +125,32 @@ export class UsersService {
   }
 
   async updateUser(id: string, data: UpdateUserData) {
-    console.log(id, data)
+    console.log("🔍 UPDATE USER - ID:", id);
+    console.log("🔍 UPDATE USER - DATA:", data);
+    
     const findUser = await this.findOne(id)
     if(!findUser) {
       throw new ForbiddenException(`Utilisateur non trouve`)
     }
 
-    const updateUser = await this.prisma.user.update({
-      where: { id },
-      data,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        isActive: true
-      }
-    })
-
-    return updateUser
+    try {
+      const updateUser = await this.prisma.user.update({
+        where: { id },
+        data,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          isActive: true
+        }
+      })
+      console.log("UPDATE OK :", updateUser);
+      return updateUser
+    } catch (error) {
+      console.log("ERREUR PRISMA :", error);
+      throw error;
+    }
   }
 
   async updatePassword(id: string, data: UpdatePassword) {
