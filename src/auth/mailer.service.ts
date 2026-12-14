@@ -31,17 +31,17 @@ export class MailerService {
 
     private async sendEmailViaResend(to: string, subject: string, html: string): Promise<void> {
         try {
-            const response = await fetch('https://api.resend.com/emails', {
+            const response = await fetch('https://api.brevo.com/v3/smtp/email', {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${this.apiKey}`,
+                    'api-key': this.apiKey,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    from: this.fromEmail,
-                    to: [to],
+                    sender: { email: 'claudeghadi@gmail.com', name: 'VERIFIE' }, 
+                    to: [{ email: to }],
                     subject: subject,
-                    html: html,
+                    htmlContent: html,
                 }),
             });
 
